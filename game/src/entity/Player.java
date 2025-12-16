@@ -6,6 +6,7 @@ import main.GamePanel;
 import javax.imageio.ImageIO;
 import java.awt.*;
 import java.io.IOException;
+import java.util.ArrayList;
 
 public class Player extends Entity{
 
@@ -53,7 +54,7 @@ public class Player extends Entity{
 
     public void draw(Graphics2D g2) {
         g2.drawImage(sprite, (int) x, (int) y, panel.tileSize*2, panel.tileSize, null);
-        collider.draw(g2);
+        //collider.draw(g2);
     }
 
 }

@@ -22,6 +22,8 @@ public class Ingredient extends Entity {
     public ArrayList<Entity> activeEntities;
     public CollisionBox targetCollider;
 
+    boolean wasColliding = false;
+
     public Ingredient(GamePanel panel, float spawnX, String name, String spritePath, ArrayList<Entity> activeEntities) {
         this.panel = panel;
         this.x = spawnX;
@@ -53,22 +55,41 @@ public class Ingredient extends Entity {
     public void update() {
         collider.update();
 
-        for (Entity entity : activeEntities) {
-            if (collider != null && entity.collider != null &&collider.intersects(entity.collider) && !caught && entity.collider != collider) {
-                caught = true;
-                targetCollider = entity.collider;
+        boolean justCollided = false;
 
-                if (stackOffsetX < -9998) { // don't look
-                    stackOffsetX = targetCollider.x - x;
+        for (Entity entity : activeEntities) {
+            if (collider != null && collider.enabled) {
+                if (entity.collider != null && entity.collider != collider && entity.collider.enabled) {
+
+                    if (collider.intersects(entity.collider)) {
+                        justCollided = true;
+
+                        if (!wasColliding) {
+                            getCaught(entity.collider);
+                        }
+                        break;
+                    }
                 }
             }
         }
+
+        wasColliding = justCollided;
 
         if (!caught) {
             y += speed;
         } else {
             x = targetCollider.x - stackOffsetX;
         }
+    }
+
+    public void getCaught(CollisionBox col) {
+        if (caught) return;
+
+        caught = true;
+        targetCollider = col;
+        stackOffsetX = targetCollider.x - x;
+
+        panel.catchIngredient(this);
     }
 
     public void draw(Graphics2D g2) {

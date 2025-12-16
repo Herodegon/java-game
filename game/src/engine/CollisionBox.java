@@ -9,6 +9,7 @@ public class CollisionBox extends Rectangle {
     public Entity parent;
     public float xOffset, yOffset, width, height;
     public float x, y;
+    public boolean enabled;
 
     public CollisionBox(Entity parent, float xOffset, float yOffset, float width, float height) {
         this.parent = parent;
@@ -23,6 +24,7 @@ public class CollisionBox extends Rectangle {
     public void setDefaultValues() {
         x = xOffset + parent.x;
         y = yOffset + parent.y;
+        enabled = true;
     }
 
     public void update() {

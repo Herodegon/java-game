@@ -1,6 +1,7 @@
 package main;
 
 import engine.CollisionBox;
+import engine.IngredientType;
 import entity.Entity;
 import entity.Ingredient;
 import entity.Player;
@@ -30,34 +31,26 @@ public class GamePanel extends JPanel implements Runnable {
     Thread gameThread;
     final int FPS = 60;
 
+    boolean finished = false;
+
     // entities
     Random random = new Random();
 
     Player player = new Player(this);
     ArrayList<Entity> activeEntities = new ArrayList<Entity>();
     ArrayList<Ingredient> ingredientsPool = new ArrayList<Ingredient>();
-
-    String[] ingredients = {
-            "bunBottom",
-            "bunTop",
-            "cheese",
-            "patty",
-            "lettuce",
-            "tomato",
-            "onion",
-            "pickles",
+    IngredientType[] ingredientTypes = {
+            new IngredientType("bunBottom", 3f*scale, 14f*scale, 26f*scale, 6f*scale),
+            new IngredientType("bunTop", 3f*scale, 16f*scale, 26f*scale, 6f*scale),
+            new IngredientType("cheese", 3f*scale, 14f*scale, 26f*scale, 4f*scale),
+            new IngredientType("patty", 3f*scale, 14f*scale, 26f*scale, 6f*scale),
+            new IngredientType("lettuce", 3f*scale, 14f*scale, 26f*scale, 4f*scale),
+            new IngredientType("tomato", 6f*scale, 16f*scale, 20f*scale, 3f*scale),
+            new IngredientType("onion", 3f*scale, 14f*scale, 26f*scale, 4f*scale),
+            new IngredientType("pickles", 6f*scale, 16f*scale, 20f*scale, 3f*scale),
     };
 
-    float[][] colliderSize = {
-            {3f*scale, 14f*scale, 26f*scale, 6f*scale},
-            {3f*scale, 16f*scale, 26f*scale, 6f*scale},
-            {3f*scale, 14f*scale, 26f*scale, 4f*scale},
-            {3f*scale, 14f*scale, 26f*scale, 6f*scale},
-            {3f*scale, 14f*scale, 26f*scale, 4f*scale},
-            {6f*scale, 16f*scale, 20f*scale, 3f*scale},
-            {3f*scale, 14f*scale, 26f*scale, 4f*scale},
-            {6f*scale, 16f*scale, 20f*scale, 3f*scale},
-    };
+    ArrayList<Ingredient> ingredientsStack = new ArrayList<Ingredient>();
 
     public GamePanel() {
         this.setPreferredSize(new Dimension(screenWidth, screenHeight));
@@ -69,7 +62,12 @@ public class GamePanel extends JPanel implements Runnable {
             @Override
             public void mouseMoved(MouseEvent e) {
                 super.mouseMoved(e);
-                player.setTargetX(e.getX());
+
+                if (!finished){
+                    player.setTargetX(e.getX());
+                } else {
+                    player.setTargetX(512f/2f);
+                }
             }
         });
 
@@ -108,7 +106,9 @@ public class GamePanel extends JPanel implements Runnable {
             }
 
             if (timer >= 1000000000) {
-                spawnIngredient();
+                if (!finished) {
+                    spawnIngredient();
+                }
 
                 System.out.println("FPS:" + drawCount);
                 drawCount = 0;
@@ -119,41 +119,61 @@ public class GamePanel extends JPanel implements Runnable {
     }
 
     public void spawnIngredient() {
-        int ingredientIndex = random.nextInt(ingredients.length);
         float ingredientSpawnPos = random.nextFloat((screenWidth-tileSize*2) - tileSize*2) + tileSize*2;
+        int index = random.nextInt(ingredientTypes.length);
+        IngredientType type = ingredientTypes[index];
+
         Ingredient ingredient = new Ingredient(
                 this,
                 ingredientSpawnPos,
-                ingredients[ingredientIndex],
-                (String)"/sprite/" + ingredients[ingredientIndex] + ".png",
+                type.name,
+                (String)"/sprite/" + type.name + ".png",
                 activeEntities
         );
 
         ingredient.collider = new CollisionBox(
                 ingredient,
-                colliderSize[ingredientIndex][0],
-                colliderSize[ingredientIndex][1],
-                colliderSize[ingredientIndex][2],
-                colliderSize[ingredientIndex][3]
+                type.colX,
+                type.colY,
+                type.colW,
+                type.colH
         );
 
         ingredientsPool.add(ingredient);
         activeEntities.add(ingredient);
     }
 
-    public void update() {
-        player.update();
+    public void catchIngredient(Ingredient ingredient) {
+        ingredientsStack.add(ingredient);
 
-        for (int i = ingredientsPool.size()-1; i >= 0; i--) {
-            ingredientsPool.get(i).update();
+        if (ingredient.name.equals("bunTop")) {
+            finished = true;
 
-            // remove when exits screen
-            if (ingredientsPool.get(i).getY() > screenHeight+tileSize) {
-                //System.out.println("removing: " + ingredientsPool.get(i).name);
-                ingredientsPool.get(i).collider = null;
-                ingredientsPool.remove(ingredientsPool.get(i));
+            for (Ingredient i : ingredientsStack) {
+                System.out.println(i.name);
             }
         }
+    }
+
+    public void update() {
+
+        player.update();
+
+        for (int i = ingredientsPool.size() - 1; i >= 0; i--) {
+            Ingredient currentIngredient = ingredientsPool.get(i);
+            currentIngredient.update();
+
+            currentIngredient.collider.enabled = !finished;
+
+            // remove when exits screen
+            if (currentIngredient.getY() > screenHeight + tileSize) {
+                //System.out.println("removing: " + ingredientsPool.get(i).name);
+                currentIngredient.collider = null;
+                ingredientsPool.remove(i);
+                activeEntities.remove(currentIngredient);
+            }
+        }
+
     }
 
     public void paintComponent(Graphics g) {
@@ -164,6 +184,15 @@ public class GamePanel extends JPanel implements Runnable {
 
         for (Ingredient ingredient : ingredientsPool) {
             ingredient.draw(g2);
+        }
+
+        if (finished) {
+            g2.setColor(Color.white);
+            g2.drawString("There are no second chances. You must live with your creation.", 32, 32);
+            g2.drawString("Specimen:", 32, 64);
+            for (int i = 0; i <= ingredientsStack.size()-1; i++) {
+                g2.drawString("- " + ingredientsStack.get(i).name, 32, 64+(12*(i+1)));
+            }
         }
 
         g2.dispose();

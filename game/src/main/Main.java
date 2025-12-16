@@ -7,7 +7,7 @@ public class Main {
 
         // creating frame
         JFrame window = new JFrame();
-        window.setTitle("Meatfall");
+        window.setTitle("Cloudy With a Chance of Meatfall");
         window.setResizable(false);
         window.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 
