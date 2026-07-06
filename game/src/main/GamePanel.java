@@ -6,6 +6,7 @@ import entity.Entity;
 import entity.Ingredient;
 import entity.Player;
 
+import java.lang.String;
 import javax.swing.*;
 import java.awt.*;
 import java.awt.event.MouseEvent;
@@ -90,6 +91,8 @@ public class GamePanel extends JPanel implements Runnable {
         long timer = 0;
         int drawCount = 0;
 
+        boolean isFirstIngredient = true;
+
         // game loop
         while (gameThread != null) {
             currentTime = System.nanoTime();
@@ -107,7 +110,12 @@ public class GamePanel extends JPanel implements Runnable {
 
             if (timer >= 1000000000) {
                 if (!finished) {
-                    spawnIngredient();
+                    if (isFirstIngredient) {
+                        spawnIngredient(getIngredient("bunBottom"));
+                        isFirstIngredient = false;
+                    } else {
+                        spawnIngredient(getIngredient());
+                    }
                 }
 
                 System.out.println("FPS:" + drawCount);
@@ -118,11 +126,23 @@ public class GamePanel extends JPanel implements Runnable {
         }
     }
 
-    public void spawnIngredient() {
-        float ingredientSpawnPos = random.nextFloat((screenWidth-tileSize*2) - tileSize*2) + tileSize*2;
+    public IngredientType getIngredient(String ingredientName) {
+        for (IngredientType type : ingredientTypes) {
+            if (type.name.equals(ingredientName)) {
+                return type;
+            }
+        }
+        return null;
+    }
+
+    public IngredientType getIngredient() {
         int index = random.nextInt(ingredientTypes.length);
         IngredientType type = ingredientTypes[index];
+        return type;
+    }
 
+    public void spawnIngredient(IngredientType type) {
+        float ingredientSpawnPos = random.nextFloat((screenWidth-tileSize*2) - tileSize*2) + tileSize*2;
         Ingredient ingredient = new Ingredient(
                 this,
                 ingredientSpawnPos,
